@@ -103,29 +103,46 @@ st.set_page_config(
 # ── STYLES ───────────────────────────────────────────────────────────────────
 st.markdown("""
 <style>
-[data-testid="stAppViewContainer"] { background: #f5f6f8; }
-[data-testid="stSidebar"] { background: #1A3A5C; }
+/* Forzar fondo claro y texto oscuro en TODA la app, sin importar el modo
+   oscuro del navegador/sistema del usuario. Esto es la causa raíz del
+   problema de texto invisible: bloques con fondo claro fijo pero sin
+   color de texto fijo heredan blanco del tema oscuro de Streamlit. */
+html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+  background: #ffffff !important;
+  color: #1a1a1a !important;
+}
+[data-testid="stAppViewContainer"] { background: #f5f6f8 !important; }
+[data-testid="stSidebar"] { background: #1A3A5C !important; }
 [data-testid="stSidebar"] * { color: #fff !important; }
 [data-testid="stSidebar"] .stTextInput input,
-[data-testid="stSidebar"] .stSelectbox select { color: #111 !important; }
-.block-container { padding-top: 1.5rem; padding-bottom: 2rem; }
-.algo-step { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-start; }
+[data-testid="stSidebar"] .stSelectbox select { color: #111 !important; background:#fff !important; }
+
+/* Texto general del cuerpo principal siempre oscuro sobre fondo claro */
+[data-testid="stMarkdownContainer"], [data-testid="stMarkdownContainer"] p,
+[data-testid="stMarkdownContainer"] li, [data-testid="stMarkdownContainer"] span {
+  color: #1a1a1a;
+}
+.block-container { padding-top: 1.5rem; padding-bottom: 2rem; background:#ffffff; }
+
+.algo-step { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-start; color:#1a1a1a; }
 .step-num { width: 22px; height: 22px; border-radius: 50%; display: flex;
             align-items: center; justify-content: center;
             font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
 .tag { display: inline-block; font-size: 12px; padding: 3px 10px;
        border-radius: 20px; margin: 2px; font-weight: 500; }
-.disclaimer { background: #FAEEDA; border: 1px solid #FAC775; border-radius: 8px;
-              padding: 10px 14px; font-size: 12px; color: #784212; margin-top: 14px; }
-.extracted-chip { display: inline-block; background: #fff; border: 1px solid #B5D4F4;
-                   border-radius: 6px; padding: 4px 10px; margin: 3px; font-size: 12px; }
+.disclaimer { background: #FAEEDA !important; border: 1px solid #FAC775; border-radius: 8px;
+              padding: 10px 14px; font-size: 12px; color: #784212 !important; margin-top: 14px; }
+.extracted-chip { display: inline-block; background: #fff !important; border: 1px solid #B5D4F4;
+                   border-radius: 6px; padding: 4px 10px; margin: 3px; font-size: 12px;
+                   color: #1a1a1a !important; }
 .corr-card { border: 1px solid #dee2e6; border-radius: 8px; padding: 10px 14px;
-             margin-bottom: 8px; background: #fafbfc; }
-h4 { color: #1A3A5C !important; }
-.method-box { background: #E1F5EE; border: 1px solid #9FE1CB; border-radius: 10px;
-              padding: 12px 16px; font-size: 13px; color: #0B5345; margin-bottom: 14px; }
-.warn-box { background: #FAEEDA; border: 1px solid #FAC775; border-radius: 10px;
-            padding: 12px 16px; font-size: 12px; color: #854F0B; margin-bottom: 14px; }
+             margin-bottom: 8px; background: #fafbfc !important; color: #1a1a1a !important; }
+.corr-card strong { color: #1A3A5C !important; }
+h1, h2, h3, h4, h5 { color: #1A3A5C !important; }
+.method-box { background: #E1F5EE !important; border: 1px solid #9FE1CB; border-radius: 10px;
+              padding: 12px 16px; font-size: 13px; color: #0B5345 !important; margin-bottom: 14px; }
+.warn-box { background: #FAEEDA !important; border: 1px solid #FAC775; border-radius: 10px;
+            padding: 12px 16px; font-size: 12px; color: #854F0B !important; margin-bottom: 14px; }
 </style>
 """, unsafe_allow_html=True)
 

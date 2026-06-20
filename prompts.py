@@ -78,8 +78,10 @@ REGLA DE ESPACIO: tu respuesta completa (extracción + 4 pasos + JSON) debe ser 
 Prioriza SIEMPRE completar los 4 pasos y el JSON válido por encima de dar explicaciones \
 extensas. Es mejor un análisis breve y completo que uno detallado pero cortado a la mitad.
 
-FORMATO DE RESPUESTA — responde EXCLUSIVAMENTE este JSON (sin markdown, sin texto fuera del \
-JSON):
+FORMATO DE RESPUESTA — tu respuesta debe EMPEZAR DIRECTAMENTE con el carácter de llave de \
+apertura como primer carácter, sin ningún texto antes (nada de "Aquí está el análisis:" ni \
+saludos ni explicaciones previas). Responde EXCLUSIVAMENTE el JSON siguiente, sin markdown, \
+sin texto antes ni después del JSON:
 {{
   "paciente_detectado": "ID si es legible en la imagen, o null",
   "ojo_detectado": "OD" | "OI" | null,

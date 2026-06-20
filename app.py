@@ -294,16 +294,12 @@ with col_right:
                     system=SYSTEM_PROMPT,
                     messages=[
                         {"role": "user", "content": content},
-                        {"role": "assistant", "content": "{"},
                     ],
                 )
 
                 raw_text = "".join(
                     block.text for block in response.content if block.type == "text"
                 )
-                # Re-attach the "{" we forced as a prefill, since the API
-                # response only contains the continuation
-                raw_text = "{" + raw_text
 
                 stop_reason = response.stop_reason
                 result, parse_error = parse_json_response(raw_text)

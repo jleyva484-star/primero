@@ -2,12 +2,95 @@ import streamlit as st
 import anthropic
 import base64
 import json
+import re
 from PIL import Image
 import io
 from datetime import datetime
 
 from algorithms import ALGORITHMS, CLASS_CONFIG
 from prompts import SYSTEM_PROMPT, build_user_message, IMAGE_SLOT_DESCRIPTIONS
+
+
+def parse_json_response(raw_text: str):
+    """
+    Intenta extraer JSON válido de la respuesta del modelo con varios
+    niveles de tolerancia, porque los LLM a veces:
+    - envuelven el JSON en ```json ... ```
+    - agregan texto antes/después del JSON
+    - cortan la respuesta a mitad de camino (max_tokens)
+    Devuelve (dict_o_None, mensaje_de_error_o_None)
+    """
+    text = raw_text.strip()
+
+    # Nivel 1: quitar fences de markdown si existen
+    text = text.replace("```json", "").replace("```", "").strip()
+
+    # Nivel 2: intento directo
+    try:
+        return json.loads(text), None
+    except json.JSONDecodeError as e1:
+        pass
+
+    # Nivel 3: extraer desde el primer '{' hasta el último '}'
+    start = text.find("{")
+    end = text.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        candidate = text[start:end + 1]
+        try:
+            return json.loads(candidate), None
+        except json.JSONDecodeError:
+            pass
+
+    # Nivel 4: la respuesta probablemente se cortó antes de llegar al último
+    # '}' real (max_tokens). Trabajamos desde el primer '{' hasta el final
+    # del texto tal cual llegó, y reparamos de afuera hacia adentro:
+    # 1) cerrar un string que quedó abierto, 2) quitar coma colgante,
+    # 3) cerrar corchetes/llaves abiertos en el orden correcto.
+    if start != -1:
+        candidate = text[start:]
+
+        # ¿Hay un número impar de comillas dobles no escapadas? -> string abierto
+        # Contamos comillas que no estén precedidas por backslash
+        unescaped_quotes = len(re.findall(r'(?<!\\)"', candidate))
+        if unescaped_quotes % 2 == 1:
+            candidate += '"'
+
+        candidate = candidate.rstrip()
+        if candidate.endswith(","):
+            candidate = candidate[:-1]
+
+        # Cerrar estructuras abiertas en el orden correcto (último abierto,
+        # primero cerrado) recorriendo el texto y llevando una pila
+        stack = []
+        in_string = False
+        escape = False
+        for ch in candidate:
+            if in_string:
+                if escape:
+                    escape = False
+                elif ch == "\\":
+                    escape = True
+                elif ch == '"':
+                    in_string = False
+                continue
+            if ch == '"':
+                in_string = True
+            elif ch in "{[":
+                stack.append(ch)
+            elif ch in "}]":
+                if stack:
+                    stack.pop()
+
+        closers = {"{": "}", "[": "]"}
+        repaired = candidate + "".join(closers[c] for c in reversed(stack))
+
+        try:
+            return json.loads(repaired), None
+        except json.JSONDecodeError as e_final:
+            return None, f"JSONDecodeError tras reparación: {str(e_final)}"
+
+    return None, "No se encontró estructura JSON ({...}) en la respuesta."
+
 
 # ── PAGE CONFIG ──────────────────────────────────────────────────────────────
 st.set_page_config(
@@ -207,21 +290,33 @@ with col_right:
 
                 response = client.messages.create(
                     model="claude-sonnet-4-6",
-                    max_tokens=3500,
+                    max_tokens=6000,
                     system=SYSTEM_PROMPT,
-                    messages=[{"role": "user", "content": content}],
+                    messages=[
+                        {"role": "user", "content": content},
+                        {"role": "assistant", "content": "{"},
+                    ],
                 )
 
                 raw_text = "".join(
                     block.text for block in response.content if block.type == "text"
                 )
-                clean_text = raw_text.replace("```json", "").replace("```", "").strip()
+                # Re-attach the "{" we forced as a prefill, since the API
+                # response only contains the continuation
+                raw_text = "{" + raw_text
 
-                try:
-                    result = json.loads(clean_text)
-                except json.JSONDecodeError:
+                stop_reason = response.stop_reason
+                result, parse_error = parse_json_response(raw_text)
+
+                if result is None:
                     st.error("No se pudo procesar la respuesta del modelo como JSON.")
-                    with st.expander("Ver respuesta cruda"):
+                    if stop_reason == "max_tokens":
+                        st.warning(
+                            "La respuesta se cortó por límite de longitud (max_tokens). "
+                            "Intenta con menos imágenes a la vez, o simplifica el caso."
+                        )
+                    st.caption(f"Detalle técnico: {parse_error}")
+                    with st.expander("Ver respuesta cruda del modelo"):
                         st.code(raw_text)
                     st.stop()
 
